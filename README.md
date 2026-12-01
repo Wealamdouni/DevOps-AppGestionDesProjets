@@ -228,3 +228,5 @@ pipeline {
 
 **ESPRIT — UP ASI**  
 Test de détection du push par Jenkins
+
+Test de détection du push par Jenkins
