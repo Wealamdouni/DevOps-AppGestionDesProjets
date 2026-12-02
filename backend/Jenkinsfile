@@ -1,0 +1,65 @@
+
+pipeline {
+    agent any
+
+    environment {
+        DOCKER_IMAGE = 'waelamdouni/devops-app'
+        DOCKER_TAG = '1.0.0'
+    }
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                echo 'GitHub source code checked out'
+            }
+        }
+
+        stage('Build and Test Maven') {
+            steps {
+                dir('backend') {
+                    sh 'mvn clean package'
+                }
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                dir('backend') {
+                    sh 'docker build -t ${DOCKER_IMAGE}:${DOCKER_TAG} .'
+                }
+            }
+        }
+
+        stage('Push to Docker Hub') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-credentials',
+                        usernameVariable: 'DOCKER_USER',
+                        passwordVariable: 'DOCKER_PASSWORD'
+                    )
+                ]) {
+                    sh '''
+                        echo "$DOCKER_PASSWORD" | docker login \
+                          -u "$DOCKER_USER" --password-stdin
+
+                        docker push ${DOCKER_IMAGE}:${DOCKER_TAG}
+
+                        docker logout
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'SUCCESS: Docker image published!'
+        }
+        failure {
+            echo 'ERROR: Check Jenkins console output.'
+        }
+    }
+}
+
